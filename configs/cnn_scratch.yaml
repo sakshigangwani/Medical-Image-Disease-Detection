@@ -1,0 +1,19 @@
+# Phase 1 — Baseline B: a small CNN trained from scratch (no transfer learning).
+# This is the number the transfer-learning models must beat.
+defaults: configs/default.yaml
+
+experiment_name: cnn_scratch
+
+model:
+  arch: cnn_scratch
+  pretrained: false
+  freeze_backbone: false
+  dropout: 0.3
+
+optim:
+  optimizer: adamw
+  lr: 1.0e-3          # trains from random init, so a higher LR than the fine-tune runs
+  backbone_lr: 1.0e-3
+  weight_decay: 1.0e-4
+  epochs: 25
+  scheduler: cosine

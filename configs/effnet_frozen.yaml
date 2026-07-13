@@ -1,0 +1,15 @@
+# Phase 2 — Transfer learning, frozen backbone.
+# Freeze all conv layers, train only the new classification head. Fast.
+defaults: configs/default.yaml
+
+experiment_name: effnet_b0_frozen
+
+model:
+  arch: efficientnet_b0
+  pretrained: true
+  freeze_backbone: true
+
+optim:
+  lr: 1.0e-3          # only the head trains, so a higher LR is fine
+  epochs: 15
+  scheduler: cosine

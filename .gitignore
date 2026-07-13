@@ -1,0 +1,36 @@
+# Data & model artifacts
+data/chest_xray/
+data/raw/
+*.pth
+*.pt
+*.ckpt
+checkpoints/
+wandb/
+
+# Generated reports (keep the curated README figures, ignore run outputs)
+reports/gradcam/*.png
+reports/figures/*.png
+reports/*.json
+!reports/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+venv/
+env/
+.env
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

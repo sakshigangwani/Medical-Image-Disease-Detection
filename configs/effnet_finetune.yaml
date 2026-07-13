@@ -1,0 +1,18 @@
+# Phase 2 — Transfer learning, fine-tuned end-to-end.
+# Unfreeze the backbone and train with a low LR + discriminative LRs
+# (lower for early pretrained layers, higher for the head).
+defaults: configs/default.yaml
+
+experiment_name: effnet_b0_finetune
+
+model:
+  arch: efficientnet_b0
+  pretrained: true
+  freeze_backbone: false
+  unfreeze_last_n_blocks: -1
+
+optim:
+  lr: 3.0e-4          # head
+  backbone_lr: 3.0e-5 # ~10x lower for pretrained conv layers
+  epochs: 20
+  scheduler: cosine

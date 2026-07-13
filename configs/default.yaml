@@ -1,0 +1,81 @@
+# Base configuration. Model-specific configs inherit these values via OmegaConf
+# merge (see src/pneumonia/config.py) and override only what they need.
+
+experiment_name: default
+seed: 42
+
+data:
+  # Root of the extracted Kaggle dataset. Expected layout:
+  #   ${data.root}/chest_xray/{train,val,test}/{NORMAL,PNEUMONIA}/*.jpeg
+  root: data/chest_xray
+  splits_dir: data/splits
+  # We DISCARD the shipped 16-image validation set and re-split a proper
+  # stratified validation set out of the training pool. See Phase 0.
+  val_fraction: 0.15
+  fold_original_val_into_train: true   # the 16 shipped val images are just more training data
+  image_size: 224
+  num_workers: 4
+  batch_size: 32
+  # Positive class is PNEUMONIA (index 1): a missed positive is a missed diagnosis.
+  class_names: [NORMAL, PNEUMONIA]
+  positive_index: 1
+
+transforms:
+  # ImageNet statistics — required so pretrained backbones see the distribution
+  # they were trained on. X-rays are grayscale, expanded to 3 identical channels.
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+  rotation_limit: 10          # small — a chest X-ray has a fixed anatomical orientation
+  hflip_prob: 0.5             # left/right flip is anatomically plausible
+  # NOTE: vertical flip is deliberately NEVER applied (anatomy is not up/down symmetric).
+  brightness_contrast_prob: 0.3
+  rrc_scale: [0.8, 1.0]       # random resized crop scale range
+  aggressive: false           # Phase 4 mitigation toggle (corner masking + CLAHE + harder crops)
+
+model:
+  arch: efficientnet_b0       # timm name; or "cnn_scratch" for the from-scratch baseline
+  pretrained: true
+  num_classes: 2
+  freeze_backbone: false      # Phase 2 "frozen" sets this true
+  unfreeze_last_n_blocks: -1  # -1 = unfreeze everything (full fine-tune); N = only top N blocks
+  dropout: 0.3
+
+loss:
+  type: cross_entropy         # cross_entropy | weighted_cross_entropy | focal
+  focal_gamma: 2.0
+  # class_weights: if null and type is weighted/focal, computed from train frequencies
+  class_weights: null
+
+optim:
+  optimizer: adamw
+  lr: 3.0e-4                  # head / default learning rate
+  backbone_lr: 3.0e-5        # discriminative LR: lower for pretrained conv layers
+  weight_decay: 1.0e-4
+  epochs: 20
+  scheduler: cosine          # cosine | none
+  warmup_epochs: 1
+  amp: true                  # mixed precision
+  grad_clip: 1.0
+  early_stopping_patience: 6
+  # Metric used to select the best checkpoint. AUC is threshold-independent.
+  monitor: val_auc
+  monitor_mode: max
+
+threshold:
+  # Decision threshold on P(pneumonia). Tuned explicitly (Phase 3) — 0.5 is arbitrary.
+  value: 0.5
+  # Strategy for tune_threshold.py: "target_recall" or "cost".
+  strategy: target_recall
+  target_recall: 0.95        # clinical screening prefers high sensitivity
+  fn_cost: 5.0               # for the "cost" strategy: a false negative is ~5x a false positive
+  fp_cost: 1.0
+
+tracking:
+  wandb: false               # set true (and `wandb login`) to log runs
+  project: pneumonia-detection
+  entity: null
+
+paths:
+  checkpoints: checkpoints
+  reports: reports
+  results_table: reports/results.json

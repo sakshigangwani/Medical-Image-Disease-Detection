@@ -1,0 +1,29 @@
+# Phase 4 — Grad-CAM-guided mitigation.
+# After the Grad-CAM audit reveals spurious attention on non-pathological
+# regions (corner text markers, scanner borders), retrain with aggressive
+# augmentation designed to break those shortcuts: harder random crops,
+# corner masking (CoarseDropout), and CLAHE histogram equalization.
+defaults: configs/default.yaml
+
+experiment_name: effnet_b0_gradcam_aug
+
+model:
+  arch: efficientnet_b0
+  pretrained: true
+  freeze_backbone: false
+  unfreeze_last_n_blocks: -1
+
+transforms:
+  aggressive: true       # enables corner masking + CLAHE + harder crops
+  rrc_scale: [0.6, 1.0]
+
+loss:
+  type: focal
+  focal_gamma: 2.0
+
+optim:
+  lr: 3.0e-4
+  backbone_lr: 3.0e-5
+  epochs: 20
+  scheduler: cosine
+  monitor: val_recall
